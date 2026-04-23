@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mensajes | NutriInst</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',sans-serif; background:#f0fdf4; min-height:100vh; }
+    nav { background:#fff; border-bottom:2px solid #d1fae5; padding:0 24px; height:60px; display:flex; align-items:center; justify-content:space-between; }
+    nav .brand { font-size:20px; font-weight:800; background:linear-gradient(135deg,#10b981,#059669); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .btn-logout { padding:7px 16px; background:#fef2f2; color:#ef4444; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #fecaca; }
+    .card { background:#fff; border-radius:16px; padding:28px; box-shadow:0 2px 12px rgba(0,0,0,.07); }
+    .nutri-card { background:#fff; border:1px solid #d1fae5; border-radius:14px; padding:20px 22px; display:flex; align-items:center; gap:16px; transition:box-shadow .2s; }
+    .nutri-card:hover { box-shadow:0 4px 16px rgba(16,185,129,.15); }
+    .avatar { width:52px; height:52px; border-radius:50%; background:linear-gradient(135deg,#10b981,#059669); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .avatar i { color:#fff; font-size:22px; }
+    .btn-chat { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-radius:9px; font-size:13px; font-weight:700; text-decoration:none; }
+    .badge-blocked { display:inline-flex; align-items:center; gap:5px; padding:6px 12px; background:#fee2e2; color:#dc2626; border-radius:9px; font-size:12px; font-weight:700; }
+    .empty-state { text-align:center; padding:60px 20px; color:#94a3b8; }
+    .empty-state i { font-size:48px; margin-bottom:16px; color:#d1fae5; }
+    .flash-msg { padding:12px 18px; border-radius:10px; margin-bottom:16px; font-size:14px; font-weight:600; }
+    .flash-error { background:#fee2e2; color:#dc2626; border:1px solid #fecaca; }
+    .flash-success { background:#dcfce7; color:#16a34a; border:1px solid #bbf7d0; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="brand"><i class="fas fa-leaf"></i> NutriInst</span>
+  <div style="display:flex; align-items:center; gap:12px;">
+    <div style="display:flex; align-items:center; gap:8px; background:#dcfce7; border:1px solid #86efac; border-radius:20px; padding:6px 14px;">
+      <i class="fas fa-graduation-cap" style="color:#16a34a; font-size:13px;"></i>
+      <span style="font-size:13px; font-weight:600; color:#16a34a;">Estudiante</span>
+    </div>
+    <a href="{{ url_for('auth.student_dashboard') }}" style="padding:7px 14px; background:#f0fdf4; color:#16a34a; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #d1fae5;"><i class="fas fa-home"></i> Inicio</a>
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Salir</a>
+  </div>
+</nav>
+
+<div style="max-width:860px; margin:0 auto; padding:28px 20px;">
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash-msg flash-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- HEADER -->
+  <div class="card" style="margin-bottom:24px; background:linear-gradient(135deg,#10b981,#059669); border:none;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div style="width:52px; height:52px; background:rgba(255,255,255,.2); border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <i class="fas fa-comments" style="font-size:22px; color:#fff;"></i>
+      </div>
+      <div>
+        <h2 style="font-size:22px; font-weight:800; color:#fff; margin-bottom:4px;">Mensajería</h2>
+        <p style="font-size:13px; color:#a7f3d0;">Solo puedes chatear con nutriólogos que hayan confirmado tu cita.</p>
+      </div>
+    </div>
+  </div>
+
+  {% if nutriologos %}
+    <div style="display:flex; flex-direction:column; gap:14px;">
+      {% for nutri in nutriologos %}
+      <div class="nutri-card">
+        <div class="avatar"><i class="fas fa-user-md"></i></div>
+        <div style="flex:1;">
+          <p style="font-size:15px; font-weight:700; color:#1e293b;">{{ nutri.nombre }}</p>
+          <p style="font-size:12px; color:#64748b; margin-top:2px;">
+            {% if nutri.especialidad %}<i class="fas fa-stethoscope" style="color:#10b981;"></i> {{ nutri.especialidad }} &nbsp;•&nbsp;{% endif %}
+            <i class="fas fa-envelope" style="color:#10b981;"></i> {{ nutri.email }}
+          </p>
+        </div>
+        <div>
+          {% if nutri.id in bloqueados_ids %}
+            <span class="badge-blocked"><i class="fas fa-ban"></i> Bloqueado</span>
+          {% else %}
+            <a href="{{ url_for('auth.chat_estudiante', nutri_id=nutri.id) }}" class="btn-chat">
+              <i class="fas fa-paper-plane"></i> Abrir Chat
+            </a>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card">
+      <div class="empty-state">
+        <i class="fas fa-comment-slash"></i>
+        <p style="font-size:17px; font-weight:700; color:#374151; margin-bottom:8px;">Sin conversaciones disponibles</p>
+        <p style="font-size:14px; margin-bottom:20px;">Aún ningún nutriólogo ha confirmado tu cita. Cuando lo hagan aparecerán aquí.</p>
+        <a href="{{ url_for('auth.lista_nutriologos') }}" style="display:inline-flex; align-items:center; gap:6px; padding:10px 20px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none;">
+          <i class="fas fa-user-md"></i> Ver Nutriólogos
+        </a>
+      </div>
+    </div>
+  {% endif %}
+
+</div>
+</body>
+</html>

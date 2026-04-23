@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Videobiblioteca | NutriInst</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:"Segoe UI",sans-serif; min-height:100vh; }
+    {% if role == "nutriologo" %}
+    :root { --c1:#0ea5e9; --c2:#0284c7; --border:#bae6fd; --bg:#f0f9ff; --accent:#0ea5e9; }
+    body { background:#f0f9ff; }
+    {% else %}
+    :root { --c1:#10b981; --c2:#059669; --border:#d1fae5; --bg:#f0fdf4; --accent:#10b981; }
+    body { background:#f0fdf4; }
+    {% endif %}
+    nav { background:#fff; border-bottom:2px solid var(--border); padding:0 24px; height:60px; display:flex; align-items:center; justify-content:space-between; position:sticky; top:0; z-index:100; }
+    nav .brand { font-size:20px; font-weight:800; background:linear-gradient(135deg,var(--c1),var(--c2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .btn-back   { padding:7px 14px; background:var(--bg); color:var(--c2); border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid var(--border); }
+    .btn-logout { padding:7px 16px; background:#fef2f2; color:#ef4444; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #fecaca; }
+    .container { max-width:1140px; margin:0 auto; padding:28px 20px; }
+    .page-header { background:linear-gradient(135deg,var(--c1),var(--c2)); border-radius:18px; padding:28px 32px; margin-bottom:28px; display:flex; align-items:center; gap:18px; }
+    .page-header-icon { width:56px; height:56px; background:rgba(255,255,255,.2); border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .page-header-icon i { font-size:24px; color:#fff; }
+    .page-header h2 { font-size:24px; font-weight:800; color:#fff; margin-bottom:4px; }
+    .page-header p  { font-size:13px; color:rgba(255,255,255,.85); }
+    .search-wrap { display:flex; gap:10px; margin-bottom:20px; }
+    .input-wrap { position:relative; flex:1; }
+    .search-icon { position:absolute; left:14px; top:50%; transform:translateY(-50%); color:#94a3b8; font-size:16px; pointer-events:none; }
+    .search-wrap input { width:100%; padding:12px 18px 12px 44px; border:2px solid var(--border); border-radius:12px; font-size:15px; font-family:inherit; outline:none; background:#fff; color:#1e293b; transition:border .2s; }
+    .search-wrap input:focus { border-color:var(--accent); box-shadow:0 0 0 3px rgba(16,185,129,.1); }
+    .btn-buscar { padding:12px 22px; background:linear-gradient(135deg,var(--c1),var(--c2)); color:#fff; border:none; border-radius:12px; font-size:14px; font-weight:700; cursor:pointer; display:flex; align-items:center; gap:8px; white-space:nowrap; transition:opacity .2s; }
+    .btn-buscar:disabled { opacity:.6; cursor:not-allowed; }
+    .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:24px; }
+    .chip { padding:6px 14px; background:#fff; border:1px solid var(--border); border-radius:20px; font-size:12px; font-weight:600; color:var(--c2); cursor:pointer; transition:all .15s; }
+    .chip:hover { background:var(--c1); color:#fff; border-color:var(--c1); }
+    .video-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:20px; }
+    .video-card { background:#fff; border:1px solid var(--border); border-radius:16px; overflow:hidden; box-shadow:0 2px 10px rgba(0,0,0,.06); transition:transform .2s,box-shadow .2s; }
+    .video-card:hover { transform:translateY(-3px); box-shadow:0 8px 24px rgba(0,0,0,.12); }
+    .video-thumb { position:relative; cursor:pointer; }
+    .video-thumb img { width:100%; aspect-ratio:16/9; object-fit:cover; display:block; background:#e2e8f0; }
+    .play-overlay { position:absolute; inset:0; background:rgba(0,0,0,.32); display:flex; align-items:center; justify-content:center; opacity:0; transition:opacity .2s; }
+    .video-thumb:hover .play-overlay { opacity:1; }
+    .play-btn { width:54px; height:54px; background:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; box-shadow:0 2px 12px rgba(0,0,0,.2); }
+    .play-btn i { color:#ef4444; font-size:22px; margin-left:3px; }
+    .video-info { padding:14px 16px; }
+    .video-titulo { font-size:14px; font-weight:700; color:#1e293b; margin-bottom:5px; line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    .video-canal { font-size:12px; color:#64748b; display:flex; align-items:center; gap:5px; margin-bottom:10px; }
+    .video-canal i { color:var(--accent); }
+    .btn-yt { display:inline-flex; align-items:center; gap:5px; padding:6px 12px; background:#fee2e2; color:#ef4444; border-radius:8px; font-size:12px; font-weight:700; text-decoration:none; }
+    .btn-yt:hover { background:#fecaca; }
+    .skeleton { background:#f1f5f9; border-radius:16px; overflow:hidden; }
+    .skel-thumb { width:100%; aspect-ratio:16/9; background:linear-gradient(90deg,#e2e8f0 25%,#f8fafc 50%,#e2e8f0 75%); background-size:200%; animation:shimmer 1.4s infinite; }
+    .skel-line { height:14px; background:linear-gradient(90deg,#e2e8f0 25%,#f8fafc 50%,#e2e8f0 75%); background-size:200%; animation:shimmer 1.4s infinite; border-radius:6px; margin:14px 16px 8px; }
+    .skel-line.short { width:60%; margin-bottom:14px; }
+    @keyframes shimmer { to { background-position:-200% 0; } }
+    .estado { text-align:center; padding:60px 20px; color:#94a3b8; }
+    .estado i { font-size:48px; display:block; margin-bottom:14px; color:#e2e8f0; }
+    .estado p { font-size:16px; font-weight:700; color:#374151; margin-bottom:6px; }
+    .estado small { font-size:13px; }
+    #modal-video { display:none; position:fixed; inset:0; background:rgba(0,0,0,.88); z-index:9999; align-items:center; justify-content:center; padding:20px; }
+    .modal-inner { background:#000; border-radius:14px; overflow:hidden; width:100%; max-width:840px; position:relative; box-shadow:0 20px 60px rgba(0,0,0,.6); }
+    .modal-close { position:absolute; top:10px; right:10px; background:rgba(255,255,255,.18); border:none; color:#fff; font-size:20px; width:36px; height:36px; border-radius:50%; cursor:pointer; display:flex; align-items:center; justify-content:center; z-index:10; }
+    .modal-close:hover { background:rgba(255,255,255,.35); }
+    #yt-iframe { width:100%; aspect-ratio:16/9; border:none; display:block; }
+    .spinner { display:inline-block; width:16px; height:16px; border:2px solid rgba(255,255,255,.4); border-top-color:#fff; border-radius:50%; animation:spin .7s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="brand"><i class="fas fa-leaf"></i> NutriInst</span>
+  <div style="display:flex;align-items:center;gap:10px;">
+    {% if role == "nutriologo" %}
+      <a href="{{ url_for("auth.nutri_dashboard") }}" class="btn-back"><i class="fas fa-home"></i> Inicio</a>
+    {% else %}
+      <a href="{{ url_for("auth.student_dashboard") }}" class="btn-back"><i class="fas fa-home"></i> Inicio</a>
+    {% endif %}
+    <a href="{{ url_for("auth.logout") }}" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Salir</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="page-header">
+    <div class="page-header-icon"><i class="fab fa-youtube"></i></div>
+    <div>
+      <h2>Videobiblioteca de Nutricion</h2>
+      <p>Busca recetas, consejos y guias nutricionales en YouTube</p>
+    </div>
+  </div>
+
+  <div class="search-wrap">
+    <div class="input-wrap">
+      <i class="fas fa-search search-icon"></i>
+      <input type="text" id="buscador" placeholder="Buscar: recetas saludables, dieta, nutricion..."
+             onkeydown="if(event.key==='Enter') buscar()">
+    </div>
+    <button class="btn-buscar" id="btn-buscar" onclick="buscar()">
+      <i class="fas fa-search"></i> Buscar
+    </button>
+  </div>
+
+  <div class="chips">
+    <span class="chip" onclick="buscarChip('recetas saludables')"><i class="fas fa-utensils"></i> Recetas saludables</span>
+    <span class="chip" onclick="buscarChip('dieta balanceada')"><i class="fas fa-balance-scale"></i> Dieta balanceada</span>
+    <span class="chip" onclick="buscarChip('nutricion deportiva')"><i class="fas fa-dumbbell"></i> Nutricion deportiva</span>
+    <span class="chip" onclick="buscarChip('recetas bajas calorias')"><i class="fas fa-fire"></i> Bajas calorias</span>
+    <span class="chip" onclick="buscarChip('desayunos saludables')"><i class="fas fa-sun"></i> Desayunos</span>
+    <span class="chip" onclick="buscarChip('control de peso nutricion')"><i class="fas fa-weight"></i> Control de peso</span>
+    <span class="chip" onclick="buscarChip('vitaminas minerales salud')"><i class="fas fa-pills"></i> Vitaminas</span>
+  </div>
+
+  <div id="video-grid" class="video-grid"></div>
+
+  <div id="estado-inicial" class="estado">
+    <i class="fab fa-youtube" style="color:#fca5a5;"></i>
+    <p>Busca videos de nutricion</p>
+    <small>Usa el buscador o selecciona un tema rapido arriba</small>
+  </div>
+  <div id="estado-vacio" class="estado" style="display:none;">
+    <i class="fas fa-video-slash"></i>
+    <p>Sin resultados</p>
+    <small>Intenta con otro termino de busqueda</small>
+  </div>
+  <div id="estado-error" class="estado" style="display:none;">
+    <i class="fas fa-exclamation-triangle" style="color:#fca5a5;"></i>
+    <p>Error al buscar</p>
+    <small id="error-msg">Verifica tu conexion e intenta de nuevo</small>
+  </div>
+
+</div>
+
+<div id="modal-video" onclick="if(event.target===this) cerrarVideo()">
+  <div class="modal-inner">
+    <button class="modal-close" onclick="cerrarVideo()"><i class="fas fa-times"></i></button>
+    <iframe id="yt-iframe" src="" allowfullscreen allow="autoplay; encrypted-media; picture-in-picture"></iframe>
+  </div>
+</div>
+
+<script>
+  function abrirVideo(id) {
+    document.getElementById("yt-iframe").src =
+      "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&modestbranding=1";
+    document.getElementById("modal-video").style.display = "flex";
+    document.body.style.overflow = "hidden";
+  }
+  function cerrarVideo() {
+    document.getElementById("yt-iframe").src = "";
+    document.getElementById("modal-video").style.display = "none";
+    document.body.style.overflow = "";
+  }
+  document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarVideo(); });
+
+  let ultimaBusqueda = "";
+
+  function buscarChip(t) {
+    document.getElementById("buscador").value = t;
+    ultimaBusqueda = "";
+    buscar();
+  }
+
+  async function buscar() {
+    const q = document.getElementById("buscador").value.trim();
+    if (!q || q === ultimaBusqueda) return;
+    ultimaBusqueda = q;
+    const btn = document.getElementById("btn-buscar");
+    btn.disabled = true;
+    btn.innerHTML = "<span class=\"spinner\"></span> Buscando...";
+    mostrarEstado("cargando");
+    try {
+      const res  = await fetch("/api/youtube-search?q=" + encodeURIComponent(q));
+      const data = await res.json();
+      if (!res.ok || data.error) { mostrarEstado("error", data.error || "Error del servidor"); return; }
+      renderVideos(data.items || []);
+    } catch(err) {
+      mostrarEstado("error", "Sin conexion o error inesperado");
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = "<i class=\"fas fa-search\"></i> Buscar";
+    }
+  }
+
+  function renderVideos(items) {
+    const grid = document.getElementById("video-grid");
+    if (!items.length) { grid.innerHTML = ""; mostrarEstado("vacio"); return; }
+    mostrarEstado("resultados");
+    grid.innerHTML = items.map(v => `
+      <div class="video-card">
+        <div class="video-thumb" onclick="abrirVideo('${v.id}')">
+          <img src="${v.thumbnail}" alt="${esc(v.titulo)}" loading="lazy"
+               onerror="this.src='https://img.youtube.com/vi/${v.id}/hqdefault.jpg'">
+          <div class="play-overlay"><div class="play-btn"><i class="fab fa-youtube"></i></div></div>
+        </div>
+        <div class="video-info">
+          <p class="video-titulo" title="${esc(v.titulo)}">${esc(v.titulo)}</p>
+          <p class="video-canal"><i class="fas fa-user-circle"></i> ${esc(v.canal)}</p>
+          <a href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer" class="btn-yt">
+            <i class="fab fa-youtube"></i> Ver en YouTube
+          </a>
+        </div>
+      </div>`).join("");
+  }
+
+  function mostrarEstado(e, msg) {
+    document.getElementById("estado-inicial").style.display = "none";
+    document.getElementById("estado-vacio").style.display   = "none";
+    document.getElementById("estado-error").style.display   = "none";
+    const grid = document.getElementById("video-grid");
+    if (e === "cargando") {
+      grid.innerHTML = Array(8).fill(`<div class="skeleton"><div class="skel-thumb"></div><div class="skel-line"></div><div class="skel-line short"></div></div>`).join("");
+    } else if (e === "vacio") {
+      grid.innerHTML = "";
+      document.getElementById("estado-vacio").style.display = "block";
+    } else if (e === "error") {
+      grid.innerHTML = "";
+      document.getElementById("error-msg").textContent = msg || "Error inesperado";
+      document.getElementById("estado-error").style.display = "block";
+    } else if (e === "inicio") {
+      grid.innerHTML = "";
+      document.getElementById("estado-inicial").style.display = "block";
+    }
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  window.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("buscador").value = "recetas saludables nutricion";
+    buscar();
+  });
+</script>
+</body>
+</html>

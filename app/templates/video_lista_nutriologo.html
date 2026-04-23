@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Videoconsultas | NutriInst</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',sans-serif; background:#f0f9ff; min-height:100vh; }
+    nav { background:#fff; border-bottom:2px solid #bae6fd; padding:0 24px; height:60px; display:flex; align-items:center; justify-content:space-between; }
+    nav .brand { font-size:20px; font-weight:800; background:linear-gradient(135deg,#0ea5e9,#0284c7); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .btn-logout { padding:7px 16px; background:#fef2f2; color:#ef4444; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #fecaca; }
+    .card { background:#fff; border-radius:16px; padding:28px; box-shadow:0 2px 12px rgba(0,0,0,.07); }
+    .consulta-card { background:#fff; border:1px solid #e2e8f0; border-radius:14px; padding:20px 22px; transition:box-shadow .2s; }
+    .consulta-card:hover { box-shadow:0 4px 16px rgba(0,0,0,.08); }
+    .avatar-s { width:48px; height:48px; border-radius:50%; background:linear-gradient(135deg,#0ea5e9,#0284c7); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .avatar-s i { color:#fff; font-size:20px; }
+    .badge { display:inline-flex; align-items:center; gap:5px; padding:4px 12px; border-radius:20px; font-size:12px; font-weight:700; }
+    .badge-pendiente { background:#fef9c3; color:#854d0e; border:1px solid #fde047; }
+    .badge-confirmada { background:#dcfce7; color:#15803d; border:1px solid #86efac; }
+    .badge-rechazada { background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; }
+    .badge-completada { background:#ede9fe; color:#7c3aed; border:1px solid #c4b5fd; }
+    .btn-confirm { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer; }
+    .btn-reject { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; background:#fef2f2; color:#dc2626; border:1px solid #fca5a5; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer; }
+    .btn-video { display:inline-flex; align-items:center; gap:7px; padding:9px 20px; background:linear-gradient(135deg,#0ea5e9,#0284c7); color:#fff; border:none; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none; cursor:pointer; box-shadow:0 2px 8px rgba(14,165,233,.3); }
+    .btn-video:hover { box-shadow:0 4px 14px rgba(14,165,233,.45); transform:translateY(-1px); }
+    .empty-state { text-align:center; padding:60px 20px; color:#94a3b8; }
+    .empty-state i { font-size:48px; margin-bottom:16px; color:#bae6fd; }
+    .flash-msg { padding:12px 18px; border-radius:10px; margin-bottom:16px; font-size:14px; font-weight:600; }
+    .flash-error { background:#fee2e2; color:#dc2626; border:1px solid #fecaca; }
+    .flash-success { background:#dcfce7; color:#16a34a; border:1px solid #bbf7d0; }
+    .flash-info { background:#e0f2fe; color:#0369a1; border:1px solid #7dd3fc; }
+    .flash-warning { background:#fefce8; color:#854d0e; border:1px solid #fde047; }
+    .divider { border:none; border-top:1px solid #f1f5f9; margin:14px 0; }
+    .motivo-text { font-size:13px; color:#64748b; background:#f8fafc; border-radius:8px; padding:8px 12px; margin-top:10px; border-left:3px solid #bae6fd; }
+    .counter-badge { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; background:#ef4444; color:#fff; border-radius:50%; font-size:11px; font-weight:800; }
+    /* Modal de rechazo */
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; z-index:999; padding:16px; }
+    .modal-box { background:#fff; border-radius:18px; padding:28px; width:100%; max-width:400px; box-shadow:0 8px 40px rgba(0,0,0,.18); }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="brand"><i class="fas fa-leaf"></i> NutriInst</span>
+  <div style="display:flex; align-items:center; gap:12px;">
+    <div style="display:flex; align-items:center; gap:8px; background:#e0f2fe; border:1px solid #7dd3fc; border-radius:20px; padding:6px 14px;">
+      <i class="fas fa-user-md" style="color:#0284c7; font-size:13px;"></i>
+      <span style="font-size:13px; font-weight:600; color:#0284c7;">Nutriólogo</span>
+    </div>
+    <a href="{{ url_for('auth.nutri_dashboard') }}" style="padding:7px 14px; background:#f0f9ff; color:#0284c7; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #bae6fd;"><i class="fas fa-home"></i> Inicio</a>
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Salir</a>
+  </div>
+</nav>
+
+<div style="max-width:900px; margin:0 auto; padding:28px 20px;">
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash-msg flash-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- HEADER -->
+  <div class="card" style="margin-bottom:24px; background:linear-gradient(135deg,#0ea5e9,#0284c7); border:none;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div style="width:52px; height:52px; background:rgba(255,255,255,.2); border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <i class="fas fa-video" style="font-size:22px; color:#fff;"></i>
+      </div>
+      <div style="flex:1;">
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:4px;">
+          <h2 style="font-size:22px; font-weight:800; color:#fff;">Videoconsultas</h2>
+          {% if pendientes > 0 %}
+            <span class="counter-badge">{{ pendientes }}</span>
+          {% endif %}
+        </div>
+        <p style="font-size:13px; color:#bae6fd;">Confirma o rechaza las solicitudes de consulta a distancia de tus alumnos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- LISTA -->
+  {% if consultas %}
+    <div style="display:grid; gap:14px;">
+      {% for c in consultas %}
+      <div class="consulta-card">
+        <div style="display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap;">
+          <div class="avatar-s"><i class="fas fa-user-graduate"></i></div>
+          <div style="flex:1; min-width:0;">
+            <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+              <span style="font-size:16px; font-weight:700; color:#1e293b;">{{ c.student.nombre }}</span>
+              {% if c.estado == 'pendiente' %}
+                <span class="badge badge-pendiente"><i class="fas fa-clock"></i> Pendiente</span>
+              {% elif c.estado == 'confirmada' %}
+                <span class="badge badge-confirmada"><i class="fas fa-check-circle"></i> Confirmada</span>
+              {% elif c.estado == 'rechazada' %}
+                <span class="badge badge-rechazada"><i class="fas fa-times-circle"></i> Rechazada</span>
+              {% elif c.estado == 'completada' %}
+                <span class="badge badge-completada"><i class="fas fa-check-double"></i> Completada</span>
+              {% endif %}
+            </div>
+            <div style="font-size:12px; color:#94a3b8; margin-bottom:4px;"><i class="fas fa-calendar-alt"></i> Solicitada: {{ c.fecha_solicitud.strftime('%d/%m/%Y %H:%M') }}</div>
+            {% if c.motivo %}
+              <div class="motivo-text"><i class="fas fa-comment-medical"></i> {{ c.motivo }}</div>
+            {% endif %}
+          </div>
+        </div>
+
+        {% if c.estado == 'pendiente' %}
+          <hr class="divider">
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <form method="POST" action="{{ url_for('auth.video_confirmar', cid=c.id) }}" style="display:inline;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+              <button type="submit" class="btn-confirm">
+                <i class="fas fa-check"></i> Confirmar
+              </button>
+            </form>
+            <button class="btn-reject" onclick="mostrarRechazo({{ c.id }})">
+              <i class="fas fa-times"></i> Rechazar
+            </button>
+          </div>
+        {% endif %}
+
+        {% if c.estado == 'confirmada' %}
+          <hr class="divider">
+          <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <p style="font-size:13px; color:#16a34a; font-weight:600;"><i class="fas fa-circle" style="font-size:9px;"></i> Sala activa — el alumno puede unirse ahora</p>
+            <a href="{{ url_for('auth.video_sala', cid=c.id) }}" class="btn-video">
+              <i class="fas fa-video"></i> Entrar a Videollamada
+            </a>
+          </div>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <i class="fas fa-video-slash"></i>
+      <p style="font-size:16px; font-weight:700; margin-bottom:8px;">Sin solicitudes de videoconsulta</p>
+      <p style="font-size:14px;">Tus alumnos podrán solicitarte consultas a distancia desde su panel.</p>
+    </div>
+  {% endif %}
+</div>
+
+<!-- MODAL DE RECHAZO -->
+<div id="modalRechazo" class="modal-overlay" style="display:none;" onclick="if(event.target===this) document.getElementById('modalRechazo').style.display='none'">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:18px;">
+      <div style="width:40px; height:40px; background:#fee2e2; border-radius:50%; display:flex; align-items:center; justify-content:center;">
+        <i class="fas fa-times" style="color:#dc2626; font-size:16px;"></i>
+      </div>
+      <h3 style="font-size:16px; font-weight:800; color:#1e293b;">¿Rechazar solicitud?</h3>
+    </div>
+    <p style="font-size:14px; color:#64748b; margin-bottom:22px;">El alumno será notificado y podrá enviar una nueva solicitud.</p>
+    <div style="display:flex; gap:10px; justify-content:flex-end;">
+      <button onclick="document.getElementById('modalRechazo').style.display='none'" style="padding:9px 18px; background:#f1f5f9; color:#64748b; border:none; border-radius:9px; font-size:13px; font-weight:600; cursor:pointer;">
+        Cancelar
+      </button>
+      <form id="formRechazo" method="POST" style="display:inline;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+        <button type="submit" style="padding:9px 18px; background:#dc2626; color:#fff; border:none; border-radius:9px; font-size:13px; font-weight:700; cursor:pointer;">
+          <i class="fas fa-times"></i> Sí, Rechazar
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+function mostrarRechazo(cid) {
+  document.getElementById('formRechazo').action = '/nutri/video/consultas/' + cid + '/rechazar';
+  document.getElementById('modalRechazo').style.display = 'flex';
+}
+</script>
+</body>
+</html>

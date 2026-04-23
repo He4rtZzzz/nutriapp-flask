@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi Plan Nutricional | NutriInst</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',sans-serif; background:#f0fdf4; min-height:100vh; }
+    nav { background:#fff; border-bottom:2px solid #d1fae5; padding:0 24px; height:60px; display:flex; align-items:center; justify-content:space-between; }
+    nav .brand { font-size:20px; font-weight:800; background:linear-gradient(135deg,#10b981,#059669); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .btn-logout { padding:7px 16px; background:#fef2f2; color:#ef4444; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #fecaca; }
+    .card { background:#fff; border:1px solid #d1fae5; border-radius:16px; padding:26px 28px; box-shadow:0 2px 12px rgba(16,185,129,.07); margin-bottom:20px; }
+    .section-title { font-size:13px; font-weight:700; color:#059669; text-transform:uppercase; letter-spacing:.5px; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+    .meal-row { display:flex; gap:14px; align-items:flex-start; padding:14px 0; border-bottom:1px solid #f0fdf4; }
+    .meal-row:last-child { border-bottom:none; }
+    .meal-icon { width:40px; height:40px; border-radius:12px; background:#dcfce7; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px; }
+    .meal-icon i { color:#16a34a; font-size:16px; }
+    .meal-label { font-size:12px; font-weight:700; color:#059669; margin-bottom:4px; text-transform:uppercase; letter-spacing:.4px; }
+    .meal-content { font-size:14px; color:#374151; line-height:1.6; white-space:pre-wrap; }
+    .meal-empty { font-size:13px; color:#94a3b8; font-style:italic; }
+    .kcal-badge { display:inline-flex; align-items:center; gap:6px; padding:8px 18px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-radius:20px; font-size:15px; font-weight:800; }
+    .empty-state { text-align:center; padding:70px 20px; color:#94a3b8; }
+    .empty-state i { font-size:52px; margin-bottom:16px; color:#d1fae5; display:block; }
+    .readonly-notice { display:flex; align-items:center; gap:8px; padding:10px 16px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:10px; color:#16a34a; font-size:13px; font-weight:600; margin-bottom:16px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="brand"><i class="fas fa-leaf"></i> NutriInst</span>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <a href="{{ url_for('auth.student_dashboard') }}" style="padding:7px 14px; background:#f0fdf4; color:#16a34a; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #d1fae5;"><i class="fas fa-home"></i> Inicio</a>
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Salir</a>
+  </div>
+</nav>
+
+<div style="max-width:760px; margin:0 auto; padding:28px 20px;">
+
+  {% if plan %}
+
+    <!-- AVISO SOLO LECTURA -->
+    <div class="readonly-notice">
+      <i class="fas fa-lock"></i> Este plan solo puede ser editado por tu nutriólogo.
+    </div>
+
+    <!-- HEADER DEL PLAN -->
+    <div class="card" style="background:linear-gradient(135deg,#10b981,#059669); border:none; margin-bottom:24px;">
+      <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+        <div style="width:54px; height:54px; background:rgba(255,255,255,.2); border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <i class="fas fa-clipboard-list" style="font-size:22px; color:#fff;"></i>
+        </div>
+        <div style="flex:1;">
+          <p style="font-size:12px; color:#a7f3d0; margin-bottom:3px;">Elaborado por</p>
+          <h2 style="font-size:20px; font-weight:800; color:#fff; margin-bottom:4px;">{{ nutriologo.nombre }}</h2>
+          {% if nutriologo.especialidad %}
+            <p style="font-size:12px; color:#a7f3d0;"><i class="fas fa-stethoscope"></i> {{ nutriologo.especialidad }}</p>
+          {% endif %}
+        </div>
+        <div style="text-align:right;">
+          <p style="font-size:11px; color:#a7f3d0;">Actualizado</p>
+          <p style="font-size:13px; font-weight:700; color:#fff;">{{ plan.updated_at.strftime('%d %b %Y') }}</p>
+        </div>
+      </div>
+
+      {% if plan.objetivo or plan.calorias %}
+        <div style="margin-top:18px; padding-top:16px; border-top:1px solid rgba(255,255,255,.2); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+          {% if plan.objetivo %}
+            <div>
+              <p style="font-size:11px; color:#a7f3d0; margin-bottom:2px;">OBJETIVO</p>
+              <p style="font-size:15px; font-weight:700; color:#fff;">{{ plan.objetivo }}</p>
+            </div>
+          {% endif %}
+          {% if plan.calorias %}
+            <span class="kcal-badge"><i class="fas fa-fire"></i> {{ plan.calorias }} kcal / día</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- COMIDAS DEL DÍA -->
+    <div class="card">
+      <div class="section-title"><i class="fas fa-utensils"></i> Plan Alimenticio Diario</div>
+
+      <div class="meal-row">
+        <div class="meal-icon"><i class="fas fa-coffee"></i></div>
+        <div>
+          <p class="meal-label">Desayuno</p>
+          {% if plan.desayuno %}<p class="meal-content">{{ plan.desayuno }}</p>{% else %}<p class="meal-empty">No especificado</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="meal-row">
+        <div class="meal-icon"><i class="fas fa-apple-alt"></i></div>
+        <div>
+          <p class="meal-label">Colación Mañana</p>
+          {% if plan.colacion_m %}<p class="meal-content">{{ plan.colacion_m }}</p>{% else %}<p class="meal-empty">No especificado</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="meal-row">
+        <div class="meal-icon"><i class="fas fa-drumstick-bite"></i></div>
+        <div>
+          <p class="meal-label">Comida</p>
+          {% if plan.comida %}<p class="meal-content">{{ plan.comida }}</p>{% else %}<p class="meal-empty">No especificado</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="meal-row">
+        <div class="meal-icon"><i class="fas fa-carrot"></i></div>
+        <div>
+          <p class="meal-label">Colación Tarde</p>
+          {% if plan.colacion_t %}<p class="meal-content">{{ plan.colacion_t }}</p>{% else %}<p class="meal-empty">No especificado</p>{% endif %}
+        </div>
+      </div>
+
+      <div class="meal-row">
+        <div class="meal-icon"><i class="fas fa-moon"></i></div>
+        <div>
+          <p class="meal-label">Cena</p>
+          {% if plan.cena %}<p class="meal-content">{{ plan.cena }}</p>{% else %}<p class="meal-empty">No especificado</p>{% endif %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- NOTAS -->
+    {% if plan.notas %}
+    <div class="card">
+      <div class="section-title"><i class="fas fa-sticky-note"></i> Notas del Nutriólogo</div>
+      <p style="font-size:14px; color:#374151; line-height:1.7; white-space:pre-wrap;">{{ plan.notas }}</p>
+    </div>
+    {% endif %}
+
+  {% else %}
+
+    <!-- SIN PLAN -->
+    <div class="card">
+      <div class="empty-state">
+        <i class="fas fa-clipboard"></i>
+        <p style="font-size:18px; font-weight:700; color:#374151; margin-bottom:8px;">Aún no tienes un plan</p>
+        {% if nutriologo %}
+          <p style="font-size:14px; margin-bottom:20px;">Tu nutriólogo <strong>{{ nutriologo.nombre }}</strong> todavía no ha creado tu plan. Puedes contactarle por mensajería.</p>
+          <a href="{{ url_for('auth.chat_estudiante', nutri_id=nutriologo.id) }}" style="display:inline-flex; align-items:center; gap:6px; padding:10px 20px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none;">
+            <i class="fas fa-paper-plane"></i> Enviar Mensaje
+          </a>
+        {% else %}
+          <p style="font-size:14px; margin-bottom:20px;">Necesitas tener una cita confirmada para recibir tu plan nutricional.</p>
+          <a href="{{ url_for('auth.lista_nutriologos') }}" style="display:inline-flex; align-items:center; gap:6px; padding:10px 20px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none;">
+            <i class="fas fa-user-md"></i> Ver Nutriólogos
+          </a>
+        {% endif %}
+      </div>
+    </div>
+
+  {% endif %}
+
+</div>
+</body>
+</html>

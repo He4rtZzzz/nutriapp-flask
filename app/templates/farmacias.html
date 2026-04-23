@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Farmacias Cercanas | NutriInst</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',sans-serif; background:#f8fafc; min-height:100vh; display:flex; flex-direction:column; }
+
+    /* Nav dinámico por rol */
+    nav {
+      background:#fff;
+      border-bottom:2px solid var(--border);
+      padding:0 24px; height:60px;
+      display:flex; align-items:center; justify-content:space-between;
+    }
+    nav .brand { font-size:20px; font-weight:800; background:linear-gradient(135deg,var(--c1),var(--c2)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .btn-back { padding:7px 14px; background:var(--bg-soft); color:var(--c2); border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid var(--border); }
+    .btn-logout { padding:7px 16px; background:#fef2f2; color:#ef4444; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #fecaca; }
+
+    {% if role == 'nutriologo' %}
+    :root { --c1:#0ea5e9; --c2:#0284c7; --border:#bae6fd; --bg-soft:#f0f9ff; --accent:#0ea5e9; }
+    {% else %}
+    :root { --c1:#10b981; --c2:#059669; --border:#d1fae5; --bg-soft:#f0fdf4; --accent:#10b981; }
+    {% endif %}
+
+    #map { flex:1; min-height:calc(100vh - 60px - 72px); width:100%; }
+
+    .toolbar {
+      display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+      padding:14px 20px; background:#fff; border-bottom:1px solid var(--border);
+    }
+    .toolbar h2 { font-size:17px; font-weight:800; color:#1e293b; display:flex; align-items:center; gap:8px; }
+    .toolbar p { font-size:13px; color:#64748b; }
+    .btn-locate {
+      margin-left:auto;
+      display:inline-flex; align-items:center; gap:7px;
+      padding:10px 20px; background:linear-gradient(135deg,var(--c1),var(--c2));
+      color:#fff; border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer;
+    }
+    .btn-locate:hover { opacity:.9; }
+
+    /* Panel lateral con resultados */
+    .layout { display:flex; flex:1; overflow:hidden; }
+    #sidebar {
+      width:320px; min-width:320px; overflow-y:auto;
+      background:#fff; border-right:1px solid var(--border);
+      display:flex; flex-direction:column;
+    }
+    .sidebar-header { padding:14px 16px; border-bottom:1px solid var(--border); font-size:13px; font-weight:700; color:#475569; }
+    .farmacia-item {
+      padding:14px 16px; border-bottom:1px solid #f1f5f9; cursor:pointer;
+      transition:background .15s;
+    }
+    .farmacia-item:hover { background:var(--bg-soft); }
+    .farmacia-nombre { font-size:14px; font-weight:700; color:#1e293b; margin-bottom:3px; }
+    .farmacia-dir { font-size:12px; color:#64748b; }
+    .farmacia-dist { font-size:11px; color:var(--accent); font-weight:600; margin-top:4px; }
+    .empty-side { padding:30px 16px; text-align:center; color:#94a3b8; font-size:13px; }
+    .empty-side i { font-size:32px; display:block; margin-bottom:10px; color:#e2e8f0; }
+
+    /* Spinner */
+    #loading {
+      display:none; position:fixed; inset:0; background:rgba(255,255,255,.7);
+      z-index:999; align-items:center; justify-content:center; flex-direction:column; gap:14px;
+    }
+    .spinner { width:42px; height:42px; border:4px solid var(--border); border-top-color:var(--accent); border-radius:50%; animation:spin .7s linear infinite; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+
+    @media(max-width:640px) { #sidebar { display:none; } }
+  </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <span class="brand"><i class="fas fa-leaf"></i> NutriInst</span>
+  <div style="display:flex; align-items:center; gap:10px;">
+    {% if role == 'nutriologo' %}
+      <a href="{{ url_for('auth.nutri_dashboard') }}" class="btn-back"><i class="fas fa-home"></i> Inicio</a>
+    {% else %}
+      <a href="{{ url_for('auth.student_dashboard') }}" class="btn-back"><i class="fas fa-home"></i> Inicio</a>
+    {% endif %}
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Salir</a>
+  </div>
+</nav>
+
+<!-- TOOLBAR -->
+<div class="toolbar">
+  <div>
+    <h2><i class="fas fa-map-marker-alt" style="color:var(--accent);"></i> Farmacias Cercanas</h2>
+    <p>Encuentra farmacias cerca de tu ubicación actual</p>
+  </div>
+  <button class="btn-locate" onclick="buscarFarmacias()">
+    <i class="fas fa-location-arrow"></i> Buscar cerca de mí
+  </button>
+</div>
+
+<!-- LOADING -->
+<div id="loading" style="display:none; position:fixed; inset:0; background:rgba(255,255,255,.75); z-index:999; align-items:center; justify-content:center; flex-direction:column; gap:14px;">
+  <div class="spinner"></div>
+  <p style="font-size:14px; font-weight:600; color:#475569;">Buscando farmacias cercanas…</p>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+  <div id="sidebar">
+    <div class="sidebar-header"><i class="fas fa-list"></i> Resultados</div>
+    <div id="lista-farmacias">
+      <div class="empty-side">
+        <i class="fas fa-map-marked-alt"></i>
+        Presiona "Buscar cerca de mí" para ver farmacias.
+      </div>
+    </div>
+  </div>
+  <div id="map"></div>
+</div>
+
+<script>
+  let map, service, infoWindow, marcadores = [];
+
+  function initMap() {
+    map = new google.maps.Map(document.getElementById('map'), {
+      center: { lat: 19.4326, lng: -99.1332 },
+      zoom: 13,
+      styles: [
+        { featureType:'poi.business', stylers:[{visibility:'simplified'}] },
+        { featureType:'transit', stylers:[{visibility:'off'}] }
+      ],
+      mapTypeControl: false,
+      streetViewControl: false,
+      fullscreenControl: true,
+    });
+    infoWindow = new google.maps.InfoWindow();
+  }
+
+  function buscarFarmacias() {
+    document.getElementById('loading').style.display = 'flex';
+    if (!navigator.geolocation) {
+      document.getElementById('loading').style.display = 'none';
+      alert('Tu navegador no soporta geolocalización.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      pos => usarUbicacion(pos.coords.latitude, pos.coords.longitude),
+      () => {
+        document.getElementById('loading').style.display = 'none';
+        alert('No se pudo obtener tu ubicación. Verifica los permisos del navegador.');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }
+
+  function usarUbicacion(lat, lng) {
+    const center = { lat, lng };
+    map.setCenter(center);
+    map.setZoom(14);
+
+    // Marcador de posición del usuario
+    new google.maps.Marker({
+      position: center, map,
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 10,
+        fillColor: '#6366f1', fillOpacity: 1,
+        strokeColor: '#fff', strokeWeight: 2
+      },
+      title: 'Tu ubicación'
+    });
+
+    // Places API (New) — Nearby Search
+    const apiKey = '{{ api_key }}';
+    fetch('https://places.googleapis.com/v1/places:searchNearby', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': apiKey,
+        'X-Goog-FieldMask': 'places.id,places.displayName,places.formattedAddress,places.location,places.internationalPhoneNumber,places.regularOpeningHours'
+      },
+      body: JSON.stringify({
+        includedTypes: ['pharmacy', 'drugstore'],
+        maxResultCount: 20,
+        locationRestriction: {
+          circle: {
+            center: { latitude: lat, longitude: lng },
+            radius: 2000
+          }
+        }
+      })
+    })
+    .then(r => r.json())
+    .then(data => {
+      document.getElementById('loading').style.display = 'none';
+      if (data.places && data.places.length > 0) {
+        mostrarResultados(data.places, center);
+      } else {
+        document.getElementById('lista-farmacias').innerHTML =
+          '<div class="empty-side"><i class="fas fa-exclamation-circle"></i> No se encontraron farmacias en un radio de 2 km.</div>';
+      }
+    })
+    .catch(() => {
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('lista-farmacias').innerHTML =
+        '<div class="empty-side"><i class="fas fa-wifi"></i> Error de conexión. Verifica tu internet.</div>';
+    });
+  }
+
+  function mostrarResultados(places, userPos) {
+    marcadores.forEach(m => m.setMap(null));
+    marcadores = [];
+
+    const lista = document.getElementById('lista-farmacias');
+    lista.innerHTML = '';
+
+    places.forEach((place, i) => {
+      const lat = place.location?.latitude;
+      const lng = place.location?.longitude;
+      if (!lat || !lng) return;
+
+      const pos = { lat, lng };
+      const nombre = place.displayName?.text || 'Farmacia';
+      const direccion = place.formattedAddress || 'Dirección no disponible';
+      const telefono = place.internationalPhoneNumber || '';
+      const abierto = place.regularOpeningHours?.openNow;
+
+      const dist = google.maps.geometry.spherical.computeDistanceBetween(
+        new google.maps.LatLng(userPos), new google.maps.LatLng(pos)
+      );
+      const distStr = dist < 1000 ? Math.round(dist) + ' m' : (dist / 1000).toFixed(1) + ' km';
+
+      const marker = new google.maps.Marker({
+        position: pos, map,
+        title: nombre,
+        label: { text: String(i + 1), color: '#fff', fontSize: '11px', fontWeight: '700' },
+        icon: {
+          path: google.maps.SymbolPath.CIRCLE,
+          scale: 14,
+          fillColor: '#ef4444', fillOpacity: 1,
+          strokeColor: '#fff', strokeWeight: 2
+        }
+      });
+      marcadores.push(marker);
+
+      marker.addListener('click', () => {
+        infoWindow.setContent(`
+          <div style="font-family:'Segoe UI',sans-serif; padding:4px 2px; max-width:230px;">
+            <p style="font-weight:700; color:#1e293b; font-size:14px; margin-bottom:4px;">${nombre}</p>
+            <p style="font-size:12px; color:#64748b; margin-bottom:4px;">${direccion}</p>
+            <p style="font-size:12px; color:#ef4444; font-weight:600;"><i class="fas fa-route"></i> ${distStr}</p>
+            ${abierto === true ? '<p style="font-size:11px;color:#10b981;margin-top:4px;font-weight:600;">● Abierto ahora</p>' : abierto === false ? '<p style="font-size:11px;color:#ef4444;margin-top:4px;font-weight:600;">● Cerrado</p>' : ''}
+            ${telefono ? `<p style="font-size:12px; color:#0ea5e9; margin-top:4px;"><i class="fas fa-phone"></i> ${telefono}</p>` : ''}
+          </div>
+        `);
+        infoWindow.open(map, marker);
+      });
+
+      const item = document.createElement('div');
+      item.className = 'farmacia-item';
+      item.innerHTML = `
+        <div style="display:flex; align-items:flex-start; gap:10px;">
+          <div style="width:26px; height:26px; background:#fee2e2; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:2px;">
+            <span style="font-size:11px; font-weight:800; color:#ef4444;">${i + 1}</span>
+          </div>
+          <div>
+            <p class="farmacia-nombre">${nombre}</p>
+            <p class="farmacia-dir">${direccion}</p>
+            <p class="farmacia-dist">
+              <i class="fas fa-route"></i> ${distStr}
+              ${abierto === true ? ' &nbsp;<span style="color:#10b981;font-weight:600;">● Abierto</span>' : abierto === false ? ' &nbsp;<span style="color:#ef4444;font-weight:600;">● Cerrado</span>' : ''}
+            </p>
+          </div>
+        </div>
+      `;
+      item.addEventListener('click', () => {
+        map.setCenter(pos);
+        map.setZoom(17);
+        google.maps.event.trigger(marker, 'click');
+      });
+      lista.appendChild(item);
+    });
+  }
+</script>
+
+<script>
+  // Captura errores de autenticación de Google Maps y los muestra en pantalla
+  function gm_authFailure() {
+    const ERRORES = {
+      'BillingNotEnabledMapError': 'Facturación no activada en Google Cloud para este proyecto.',
+      'InvalidKeyMapError': 'La API Key es inválida o fue eliminada.',
+      'DeletedKeyMapError': 'La API Key fue eliminada.',
+      'ExpiredKeyMapError': 'La API Key expiró.',
+      'ApiNotActivatedMapError': 'Maps JavaScript API no está habilitada para esta key.',
+      'RefererNotAllowedMapError': 'Tu dominio (localhost) no está autorizado en las restricciones de la key.',
+    };
+    // Intenta obtener el código del error desde la URL bloqueada
+    let msg = 'Error de autenticación con Google Maps.';
+    const scripts = document.querySelectorAll('script');
+    scripts.forEach(s => {
+      if (s.src && s.src.includes('maps.googleapis.com')) {
+        for (const [code, desc] of Object.entries(ERRORES)) {
+          if (document.body.innerHTML.includes(code)) { msg = code + ': ' + desc; }
+        }
+      }
+    });
+    document.getElementById('map').innerHTML = `
+      <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; height:100%; padding:40px 20px; text-align:center; background:#fff8f8;">
+        <i class="fas fa-exclamation-triangle" style="font-size:48px; color:#f59e0b; margin-bottom:16px;"></i>
+        <p style="font-size:17px; font-weight:700; color:#1e293b; margin-bottom:8px;">Error de Google Maps API</p>
+        <p style="font-size:13px; color:#64748b; max-width:420px; line-height:1.6;" id="gm-error-msg">${msg}</p>
+        <p style="font-size:12px; color:#94a3b8; margin-top:12px;">Abre F12 → Console para ver el código exacto del error.</p>
+      </div>`;
+
+    // También intenta leer el error desde window.__googleMapsCallback
+    setTimeout(() => {
+      const consoleErrors = [];
+      const orig = console.error;
+      console.error = (...args) => { consoleErrors.push(args.join(' ')); orig(...args); };
+      for (const [code, desc] of Object.entries(ERRORES)) {
+        if (window[code] !== undefined || document.body.textContent.includes(code)) {
+          document.getElementById('gm-error-msg').textContent = code + ': ' + desc;
+        }
+      }
+    }, 500);
+  }
+</script>
+
+<script
+  src="https://maps.googleapis.com/maps/api/js?key={{ api_key }}&libraries=geometry&callback=initMap"
+  async defer>
+</script>
+
+</body>
+</html>

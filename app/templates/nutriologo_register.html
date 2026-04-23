@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Registro Nutriólogo | NutriInst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f0f9ff; min-height: 100vh; }
+    .dots-bg {
+      position: fixed; inset: 0; z-index: 0;
+      background-image: radial-gradient(circle, #7dd3fc 1.5px, transparent 1.5px);
+      background-size: 28px 28px; opacity: .45;
+    }
+    .card {
+      background: rgba(255,255,255,.92);
+      border: 1px solid rgba(14,165,233,.18);
+      border-radius: 20px;
+      box-shadow: 0 8px 32px rgba(14,165,233,.12), 0 2px 8px rgba(0,0,0,.06);
+    }
+    .input-wrap { position: relative; }
+    .input-icon {
+      position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+      color: #0ea5e9; font-size: 15px;
+    }
+    .input-field {
+      width: 100%; padding: 12px 14px 12px 40px;
+      border: 1.5px solid #bae6fd; border-radius: 10px;
+      font-size: 14px; color: #1e293b; background: #f0f9ff;
+      outline: none; transition: border .2s, box-shadow .2s;
+    }
+    .input-field:focus { border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14,165,233,.15); background: #fff; }
+    .select-field {
+      width: 100%; padding: 12px 14px 12px 40px;
+      border: 1.5px solid #bae6fd; border-radius: 10px;
+      font-size: 14px; color: #1e293b; background: #f0f9ff;
+      outline: none; appearance: none; cursor: pointer;
+      transition: border .2s, box-shadow .2s;
+    }
+    .select-field:focus { border-color: #0ea5e9; box-shadow: 0 0 0 3px rgba(14,165,233,.15); background: #fff; }
+    .btn-submit {
+      width: 100%; padding: 13px;
+      background: linear-gradient(135deg, #0ea5e9, #0284c7);
+      color: #fff; border: none; border-radius: 12px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .2s, box-shadow .2s;
+    }
+    .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(14,165,233,.4); }
+    @keyframes slideDown { from { opacity:0; transform:translateY(-20px); } to { opacity:1; transform:translateY(0); } }
+    .animate-in { animation: slideDown .5s ease forwards; }
+  </style>
+</head>
+<body>
+<div class="dots-bg"></div>
+<div style="position:relative;z-index:1;" class="min-h-screen flex items-center justify-center py-12 px-4">
+  <div class="w-full max-w-lg animate-in">
+
+    <!-- HEADER -->
+    <div style="text-align:center; margin-bottom:24px;">
+      <div style="display:inline-flex; align-items:center; justify-content:center; width:68px; height:68px; background:linear-gradient(135deg,#0ea5e9,#0284c7); border-radius:18px; margin-bottom:14px; box-shadow:0 8px 24px rgba(14,165,233,.35);">
+        <i class="fas fa-user-md" style="font-size:26px; color:#fff;"></i>
+      </div>
+      <h1 style="font-size:26px; font-weight:800; color:#1e293b; margin-bottom:4px;">Registro Profesional</h1>
+      <p style="font-size:14px; color:#64748b;">Crea tu perfil de nutriólogo</p>
+    </div>
+
+    <!-- ALERTA VERIFICACIÓN -->
+    <div style="background:#fff7ed; border:1px solid #fed7aa; border-radius:14px; padding:14px 16px; margin-bottom:20px; display:flex; align-items:center; gap:10px;">
+      <i class="fas fa-clock" style="color:#ea580c; font-size:18px; flex-shrink:0;"></i>
+      <div>
+        <p style="font-size:13px; font-weight:700; color:#9a3412;">Verificación Requerida</p>
+        <p style="font-size:12px; color:#7c2d12; margin-top:2px;">Tu cédula y datos serán verificados en 24-48 horas antes de activar tu cuenta.</p>
+      </div>
+    </div>
+
+    <!-- CARD -->
+    <div class="card" style="padding:34px 32px; margin-bottom:20px;">
+
+      <!-- Flash messages -->
+      {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div style="margin-bottom:18px;">
+          {% for category, message in messages %}
+          <div style="padding:12px 16px; border-radius:10px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; margin-bottom:6px; {% if category == 'error' %}background:#fef2f2; color:#991b1b; border-left:4px solid #ef4444;{% else %}background:#f0fdf4; color:#166534; border-left:4px solid #22c55e;{% endif %}">
+            <i class="fas {% if category == 'error' %}fa-exclamation-circle{% else %}fa-check-circle{% endif %}"></i>
+            {{ message }}
+          </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+      {% endwith %}
+
+      <form method="POST" action="{{ url_for('auth.nutri_register') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+
+        <h2 style="font-size:18px; font-weight:700; color:#1e293b; margin-bottom:22px;">Información Profesional</h2>
+
+        <!-- Grid 2 columnas -->
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:18px;">
+          <!-- Nombre -->
+          <div style="grid-column:1/-1;">
+            <label style="display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:7px;">
+              <i class="fas fa-user" style="color:#0ea5e9; margin-right:5px;"></i>Nombre Completo
+            </label>
+            <div class="input-wrap">
+              <i class="fas fa-user input-icon"></i>
+              <input type="text" name="nombre" class="input-field" placeholder="Lic. / Dr. Nombre Apellido" required />
+            </div>
+          </div>
+
+          <!-- Email -->
+          <div style="grid-column:1/-1;">
+            <label style="display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:7px;">
+              <i class="fas fa-envelope" style="color:#0ea5e9; margin-right:5px;"></i>Correo Electrónico
+            </label>
+            <div class="input-wrap">
+              <i class="fas fa-at input-icon"></i>
+              <input type="email" name="email" class="input-field" placeholder="profesional@ejemplo.com" required />
+            </div>
+          </div>
+
+          <!-- Cédula -->
+          <div>
+            <label style="display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:7px;">
+              <i class="fas fa-id-card" style="color:#0ea5e9; margin-right:5px;"></i>Cédula Profesional
+            </label>
+            <div class="input-wrap">
+              <i class="fas fa-id-badge input-icon"></i>
+              <input type="text" name="cedula" class="input-field" placeholder="Núm. de cédula" required />
+            </div>
+          </div>
+
+          <!-- Teléfono -->
+          <div>
+            <label style="display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:7px;">
+              <i class="fas fa-phone" style="color:#0ea5e9; margin-right:5px;"></i>Teléfono
+            </label>
+            <div class="input-wrap">
+              <i class="fas fa-phone input-icon"></i>
+              <input type="tel" name="telefono" class="input-field" placeholder="55 0000 0000" />
+            </div>
+          </div>
+
+          <!-- Especialidad -->
+          <div style="grid-column:1/-1;">
+            <label style="display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:7px;">
+              <i class="fas fa-stethoscope" style="color:#0ea5e9; margin-right:5px;"></i>Especialización
+            </label>
+            <div class="input-wrap">
+              <i class="fas fa-stethoscope input-icon"></i>
+              <select name="especialidad" class="select-field">
+                <option value="">Selecciona tu especialización</option>
+                <option value="nutricion_clinica">Nutrición Clínica</option>
+                <option value="nutricion_deportiva">Nutrición Deportiva</option>
+                <option value="nutricion_pediatrica">Nutrición Pediátrica</option>
+                <option value="nutricion_oncologica">Nutrición Oncológica</option>
+                <option value="nutricion_comunitaria">Nutrición Comunitaria</option>
+                <option value="dietistica">Dietética y Alimentación</option>
+                <option value="otra">Otra especialidad</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Contraseña -->
+          <div>
+            <label style="display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:7px;">
+              <i class="fas fa-lock" style="color:#0ea5e9; margin-right:5px;"></i>Contraseña
+            </label>
+            <div class="input-wrap">
+              <i class="fas fa-lock input-icon"></i>
+              <input type="password" name="password" class="input-field" placeholder="Mín. 8 caracteres" required minlength="8" />
+            </div>
+          </div>
+
+          <!-- Confirmar -->
+          <div>
+            <label style="display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:7px;">
+              <i class="fas fa-check-circle" style="color:#0ea5e9; margin-right:5px;"></i>Confirmar
+            </label>
+            <div class="input-wrap">
+              <i class="fas fa-lock input-icon"></i>
+              <input type="password" name="confirm_password" class="input-field" placeholder="Repite" required minlength="8" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Checkboxes legales -->
+        <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; padding:14px 16px; margin-bottom:22px; display:flex; flex-direction:column; gap:10px;">
+          <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:13px; color:#374151;">
+            <input type="checkbox" name="terms" required style="accent-color:#0ea5e9; width:16px; height:16px; margin-top:2px; flex-shrink:0;" />
+            <span>Acepto los <a href="#" style="color:#0ea5e9; font-weight:600;">Términos de Servicio</a> y la <a href="#" style="color:#0ea5e9; font-weight:600;">Política de Privacidad</a>.</span>
+          </label>
+          <label style="display:flex; align-items:flex-start; gap:10px; cursor:pointer; font-size:13px; color:#374151;">
+            <input type="checkbox" name="confirm_credentials" required style="accent-color:#0ea5e9; width:16px; height:16px; margin-top:2px; flex-shrink:0;" />
+            <span>Confirmo que mis credenciales profesionales son auténticas y verificables.</span>
+          </label>
+        </div>
+
+        <button type="submit" class="btn-submit">
+          <i class="fas fa-paper-plane"></i> Enviar Solicitud de Registro
+        </button>
+
+      </form>
+    </div>
+
+    <!-- LINK LOGIN -->
+    <p style="text-align:center; font-size:14px; color:#64748b;">
+      ¿Ya tienes cuenta?
+      <a href="{{ url_for('auth.nutri_login') }}" style="color:#0ea5e9; font-weight:700; text-decoration:none;">Inicia sesión aquí</a>
+    </p>
+
+  </div>
+</div>
+</body>
+</html>

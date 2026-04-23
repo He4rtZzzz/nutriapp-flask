@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Editor de Plan | NutriInst</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',sans-serif; background:#f0f9ff; min-height:100vh; }
+    nav { background:#fff; border-bottom:2px solid #bae6fd; padding:0 24px; height:60px; display:flex; align-items:center; justify-content:space-between; }
+    nav .brand { font-size:20px; font-weight:800; background:linear-gradient(135deg,#0ea5e9,#0284c7); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .btn-logout { padding:7px 16px; background:#fef2f2; color:#ef4444; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #fecaca; }
+    .card { background:#fff; border:1px solid #bae6fd; border-radius:16px; padding:26px 28px; box-shadow:0 2px 12px rgba(14,165,233,.07); margin-bottom:20px; }
+    .section-title { font-size:13px; font-weight:700; color:#0284c7; text-transform:uppercase; letter-spacing:.5px; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+    .form-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(280px,1fr)); gap:16px; }
+    .form-group { display:flex; flex-direction:column; gap:6px; }
+    label { font-size:13px; font-weight:600; color:#374151; }
+    input[type=text], input[type=number], textarea {
+      width:100%; padding:10px 14px; border:1.5px solid #bae6fd; border-radius:10px;
+      font-size:14px; font-family:inherit; outline:none; transition:border .2s; background:#f8fafc; color:#1e293b;
+      resize:vertical;
+    }
+    input:focus, textarea:focus { border-color:#0ea5e9; background:#fff; }
+    textarea { min-height:90px; }
+    .btn-save { display:inline-flex; align-items:center; gap:8px; padding:12px 28px; background:linear-gradient(135deg,#0ea5e9,#0284c7); color:#fff; border:none; border-radius:11px; font-size:15px; font-weight:700; cursor:pointer; }
+    .btn-save:hover { opacity:.9; }
+    .meal-icon { width:36px; height:36px; border-radius:10px; background:#e0f2fe; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .meal-icon i { color:#0284c7; font-size:15px; }
+    .flash-msg { padding:12px 18px; border-radius:10px; margin-bottom:16px; font-size:14px; font-weight:600; }
+    .flash-error   { background:#fee2e2; color:#dc2626; border:1px solid #fecaca; }
+    .flash-success { background:#dcfce7; color:#16a34a; border:1px solid #bbf7d0; }
+    .hint { font-size:11px; color:#94a3b8; margin-top:2px; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="brand"><i class="fas fa-leaf"></i> NutriInst</span>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <a href="{{ url_for('auth.planes_nutriologo') }}" style="padding:7px 14px; background:#f0f9ff; color:#0284c7; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #bae6fd;"><i class="fas fa-arrow-left"></i> Planes</a>
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Salir</a>
+  </div>
+</nav>
+
+<div style="max-width:860px; margin:0 auto; padding:28px 20px;">
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash-msg flash-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- PACIENTE INFO -->
+  <div class="card" style="background:linear-gradient(135deg,#0ea5e9,#0284c7); border:none; margin-bottom:24px;">
+    <div style="display:flex; align-items:center; gap:16px;">
+      <div style="width:52px; height:52px; background:rgba(255,255,255,.2); border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <i class="fas fa-user" style="font-size:22px; color:#fff;"></i>
+      </div>
+      <div>
+        <p style="font-size:12px; color:#bae6fd; margin-bottom:2px;">Plan nutricional para</p>
+        <h2 style="font-size:21px; font-weight:800; color:#fff; margin-bottom:4px;">{{ paciente.nombre }}</h2>
+        <p style="font-size:12px; color:#bae6fd;">
+          {{ paciente.email }}
+          {% if paciente.edad %}&nbsp;•&nbsp;{{ paciente.edad }} años{% endif %}
+        </p>
+      </div>
+      {% if plan %}
+        <div style="margin-left:auto; text-align:right;">
+          <p style="font-size:11px; color:#bae6fd;">Última actualización</p>
+          <p style="font-size:13px; font-weight:700; color:#fff;">{{ plan.updated_at.strftime('%d %b %Y, %H:%M') }}</p>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="POST" autocomplete="off">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <!-- OBJETIVO Y CALORÍAS -->
+    <div class="card">
+      <div class="section-title"><i class="fas fa-bullseye"></i> Objetivo y Calorías</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Objetivo del plan</label>
+          <input type="text" name="objetivo" placeholder="Ej: Pérdida de peso saludable"
+                 value="{{ plan.objetivo if plan and plan.objetivo else '' }}" maxlength="200">
+        </div>
+        <div class="form-group">
+          <label>Calorías diarias (kcal)</label>
+          <input type="number" name="calorias" placeholder="Ej: 1800" min="500" max="6000"
+                 value="{{ plan.calorias if plan and plan.calorias else '' }}">
+          <span class="hint">Dejar vacío si no aplica</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- HORARIO DE COMIDAS -->
+    <div class="card">
+      <div class="section-title"><i class="fas fa-utensils"></i> Horario de Comidas</div>
+      <div style="display:flex; flex-direction:column; gap:14px;">
+
+        <div style="display:flex; gap:12px; align-items:flex-start;">
+          <div class="meal-icon" style="margin-top:6px;"><i class="fas fa-coffee"></i></div>
+          <div class="form-group" style="flex:1;">
+            <label>Desayuno</label>
+            <textarea name="desayuno" placeholder="Ej: 2 huevos revueltos, 1 taza de avena, 1 fruta">{{ plan.desayuno if plan and plan.desayuno else '' }}</textarea>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:flex-start;">
+          <div class="meal-icon" style="margin-top:6px;"><i class="fas fa-apple-alt"></i></div>
+          <div class="form-group" style="flex:1;">
+            <label>Colación Mañana</label>
+            <textarea name="colacion_m" placeholder="Ej: 1 yogur natural, puñado de almendras" style="min-height:70px;">{{ plan.colacion_m if plan and plan.colacion_m else '' }}</textarea>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:flex-start;">
+          <div class="meal-icon" style="margin-top:6px;"><i class="fas fa-drumstick-bite"></i></div>
+          <div class="form-group" style="flex:1;">
+            <label>Comida</label>
+            <textarea name="comida" placeholder="Ej: 150g pechuga a la plancha, 1 taza arroz integral, ensalada">{{ plan.comida if plan and plan.comida else '' }}</textarea>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:flex-start;">
+          <div class="meal-icon" style="margin-top:6px;"><i class="fas fa-carrot"></i></div>
+          <div class="form-group" style="flex:1;">
+            <label>Colación Tarde</label>
+            <textarea name="colacion_t" placeholder="Ej: Fruta de temporada, 1 vaso leche" style="min-height:70px;">{{ plan.colacion_t if plan and plan.colacion_t else '' }}</textarea>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; align-items:flex-start;">
+          <div class="meal-icon" style="margin-top:6px;"><i class="fas fa-moon"></i></div>
+          <div class="form-group" style="flex:1;">
+            <label>Cena</label>
+            <textarea name="cena" placeholder="Ej: Sopa de verduras, 100g proteína, ensalada ligera">{{ plan.cena if plan and plan.cena else '' }}</textarea>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- NOTAS / OBSERVACIONES -->
+    <div class="card">
+      <div class="section-title"><i class="fas fa-sticky-note"></i> Notas y Observaciones</div>
+      <div class="form-group">
+        <label>Indicaciones adicionales</label>
+        <textarea name="notas" placeholder="Restricciones alimentarias, suplementos, hidratación, frecuencia de revisión..." style="min-height:100px;">{{ plan.notas if plan and plan.notas else '' }}</textarea>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+
+      {% if plan %}
+      <button type="button" onclick="document.getElementById('modal-eliminar').style.display='flex'" style="padding:12px 20px; background:#fef2f2; color:#dc2626; border:1.5px solid #fecaca; border-radius:11px; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+        <i class="fas fa-trash-alt"></i> Eliminar Plan
+      </button>
+      {% else %}
+      <div></div>
+      {% endif %}
+
+      <div style="display:flex; gap:12px;">
+        <a href="{{ url_for('auth.planes_nutriologo') }}" style="padding:12px 22px; background:#f0f9ff; color:#0284c7; border:1.5px solid #bae6fd; border-radius:11px; font-size:14px; font-weight:700; text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
+          <i class="fas fa-times"></i> Cancelar
+        </a>
+        <button type="submit" class="btn-save">
+          <i class="fas fa-save"></i> {% if plan %}Actualizar Plan{% else %}Guardar Plan{% endif %}
+        </button>
+      </div>
+
+    </div>
+
+  </form>
+
+</div>
+
+{% if plan %}
+<!-- MODAL CONFIRMACIÓN ELIMINAR -->
+<div id="modal-eliminar" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:999; align-items:center; justify-content:center; padding:20px;">
+  <div style="background:#fff; border-radius:20px; padding:36px 32px; max-width:420px; width:100%; box-shadow:0 20px 60px rgba(0,0,0,.25); text-align:center;">
+    <!-- Icono -->
+    <div style="width:64px; height:64px; background:#fee2e2; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 18px;">
+      <i class="fas fa-trash-alt" style="font-size:26px; color:#dc2626;"></i>
+    </div>
+    <h3 style="font-size:19px; font-weight:800; color:#1e293b; margin-bottom:10px;">¿Eliminar plan nutricional?</h3>
+    <p style="font-size:14px; color:#64748b; line-height:1.6; margin-bottom:28px;">
+      Estás a punto de eliminar el plan de <strong>{{ paciente.nombre }}</strong>.<br>
+      El alumno ya no podrá verlo al ingresar a su cuenta.
+    </p>
+    <div style="display:flex; gap:12px; justify-content:center;">
+      <!-- Botón NO -->
+      <button type="button" onclick="document.getElementById('modal-eliminar').style.display='none'"
+        style="flex:1; max-width:160px; padding:12px 0; background:#f1f5f9; color:#475569; border:1.5px solid #e2e8f0; border-radius:12px; font-size:15px; font-weight:700; cursor:pointer;">
+        <i class="fas fa-times"></i> No
+      </button>
+      <!-- Botón SÍ → envía el form oculto -->
+      <form id="form-eliminar" method="POST" action="{{ url_for('auth.eliminar_plan', paciente_id=paciente.id) }}" style="flex:1; max-width:160px;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit"
+          style="width:100%; padding:12px 0; background:linear-gradient(135deg,#ef4444,#dc2626); color:#fff; border:none; border-radius:12px; font-size:15px; font-weight:700; cursor:pointer;">
+          <i class="fas fa-check"></i> Sí, eliminar
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+</body>
+</html>

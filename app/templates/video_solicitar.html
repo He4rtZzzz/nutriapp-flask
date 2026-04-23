@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solicitar Videoconsulta | NutriInst</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { font-family:'Segoe UI',sans-serif; background:#f0fdf4; min-height:100vh; }
+    nav { background:#fff; border-bottom:2px solid #d1fae5; padding:0 24px; height:60px; display:flex; align-items:center; justify-content:space-between; }
+    nav .brand { font-size:20px; font-weight:800; background:linear-gradient(135deg,#10b981,#059669); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .btn-logout { padding:7px 16px; background:#fef2f2; color:#ef4444; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #fecaca; }
+    .card { background:#fff; border-radius:16px; padding:28px; box-shadow:0 2px 12px rgba(0,0,0,.07); }
+    .nutri-card { background:#fff; border:1px solid #d1fae5; border-radius:14px; padding:20px 22px; transition:box-shadow .2s; }
+    .nutri-card:hover { box-shadow:0 4px 16px rgba(16,185,129,.15); }
+    .avatar { width:52px; height:52px; border-radius:50%; background:linear-gradient(135deg,#10b981,#059669); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .avatar i { color:#fff; font-size:22px; }
+    .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:center; justify-content:center; z-index:999; padding:16px; }
+    .modal-box { background:#fff; border-radius:18px; padding:32px; width:100%; max-width:460px; box-shadow:0 8px 40px rgba(0,0,0,.18); }
+    .form-group { margin-bottom:18px; }
+    .form-group label { display:block; font-size:13px; font-weight:600; color:#374151; margin-bottom:6px; }
+    .form-group textarea { width:100%; border:1px solid #d1fae5; border-radius:10px; padding:10px 14px; font-size:14px; resize:vertical; min-height:90px; outline:none; }
+    .form-group textarea:focus { border-color:#10b981; box-shadow:0 0 0 3px rgba(16,185,129,.15); }
+    .btn-green { display:inline-flex; align-items:center; gap:8px; padding:10px 22px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; }
+    .btn-cancel { display:inline-flex; align-items:center; gap:8px; padding:10px 22px; background:#f1f5f9; color:#64748b; border:none; border-radius:10px; font-size:14px; font-weight:600; cursor:pointer; }
+    .empty-state { text-align:center; padding:60px 20px; color:#94a3b8; }
+    .empty-state i { font-size:48px; margin-bottom:16px; color:#d1fae5; }
+    .flash-msg { padding:12px 18px; border-radius:10px; margin-bottom:16px; font-size:14px; font-weight:600; }
+    .flash-error { background:#fee2e2; color:#dc2626; border:1px solid #fecaca; }
+    .flash-success { background:#dcfce7; color:#16a34a; border:1px solid #bbf7d0; }
+    .badge-esp { display:inline-block; padding:3px 10px; background:#ecfdf5; color:#059669; border:1px solid #a7f3d0; border-radius:20px; font-size:12px; font-weight:600; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <span class="brand"><i class="fas fa-leaf"></i> NutriInst</span>
+  <div style="display:flex; align-items:center; gap:12px;">
+    <div style="display:flex; align-items:center; gap:8px; background:#dcfce7; border:1px solid #86efac; border-radius:20px; padding:6px 14px;">
+      <i class="fas fa-graduation-cap" style="color:#16a34a; font-size:13px;"></i>
+      <span style="font-size:13px; font-weight:600; color:#16a34a;">Estudiante</span>
+    </div>
+    <a href="{{ url_for('auth.student_dashboard') }}" style="padding:7px 14px; background:#f0fdf4; color:#16a34a; border-radius:8px; font-size:13px; font-weight:600; text-decoration:none; border:1px solid #d1fae5;"><i class="fas fa-home"></i> Inicio</a>
+    <a href="{{ url_for('auth.logout') }}" class="btn-logout"><i class="fas fa-sign-out-alt"></i> Salir</a>
+  </div>
+</nav>
+
+<div style="max-width:860px; margin:0 auto; padding:28px 20px;">
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash-msg flash-{{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  <!-- HEADER -->
+  <div class="card" style="margin-bottom:24px; background:linear-gradient(135deg,#10b981,#059669); border:none;">
+    <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+      <div style="display:flex; align-items:center; gap:16px;">
+        <div style="width:52px; height:52px; background:rgba(255,255,255,.2); border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <i class="fas fa-video" style="font-size:22px; color:#fff;"></i>
+        </div>
+        <div>
+          <h2 style="font-size:22px; font-weight:800; color:#fff; margin-bottom:4px;">Solicitar Videoconsulta</h2>
+          <p style="font-size:13px; color:#a7f3d0;">Selecciona un nutriólogo y envía tu solicitud de consulta a distancia.</p>
+        </div>
+      </div>
+      <a href="{{ url_for('auth.video_mis_consultas') }}" style="padding:8px 18px; background:rgba(255,255,255,.2); color:#fff; border-radius:10px; font-size:13px; font-weight:700; text-decoration:none; border:1px solid rgba(255,255,255,.3);">
+        <i class="fas fa-list"></i> Mis Solicitudes
+      </a>
+    </div>
+  </div>
+
+  <!-- LISTA DE NUTRIÓLOGOS -->
+  {% if nutriologos %}
+    <div style="display:grid; gap:14px;">
+      {% for nutri in nutriologos %}
+      <div class="nutri-card">
+        <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+          <div class="avatar"><i class="fas fa-user-md"></i></div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:16px; font-weight:700; color:#1e293b;">{{ nutri.nombre }}</div>
+            <div style="margin-top:4px;">
+              {% if nutri.especialidad %}
+                <span class="badge-esp"><i class="fas fa-stethoscope"></i> {{ nutri.especialidad }}</span>
+              {% endif %}
+            </div>
+          </div>
+          <button onclick="abrirModal({{ nutri.id }}, '{{ nutri.nombre|replace("'","\\'")|e }}')"
+            style="display:inline-flex; align-items:center; gap:7px; padding:9px 18px; background:linear-gradient(135deg,#10b981,#059669); color:#fff; border:none; border-radius:10px; font-size:13px; font-weight:700; cursor:pointer;">
+            <i class="fas fa-video"></i> Solicitar Consulta
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="card empty-state">
+      <i class="fas fa-user-md"></i>
+      <p style="font-size:16px; font-weight:700; margin-bottom:8px;">Sin nutriólogos registrados</p>
+      <p style="font-size:14px;">Aún no hay nutriólogos disponibles en el sistema.</p>
+    </div>
+  {% endif %}
+</div>
+
+<!-- MODAL DE SOLICITUD -->
+<div id="modalOverlay" class="modal-overlay" style="display:none;" onclick="if(event.target===this) cerrarModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div style="display:flex; align-items:center; gap:12px; margin-bottom:20px;">
+      <div style="width:44px; height:44px; background:linear-gradient(135deg,#10b981,#059669); border-radius:50%; display:flex; align-items:center; justify-content:center;">
+        <i class="fas fa-video" style="color:#fff; font-size:18px;"></i>
+      </div>
+      <div>
+        <h3 style="font-size:17px; font-weight:800; color:#1e293b;">Solicitar Videoconsulta</h3>
+        <p style="font-size:13px; color:#64748b;" id="modalNutriNombre"></p>
+      </div>
+    </div>
+    <form id="formSolicitud" method="POST">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() if csrf_token is defined else '' }}">
+      <div class="form-group">
+        <label><i class="fas fa-comment-medical"></i> Motivo de la consulta (opcional)</label>
+        <textarea name="motivo" placeholder="Describe brevemente el motivo de tu consulta a distancia..."></textarea>
+      </div>
+      <div style="display:flex; gap:10px; justify-content:flex-end;">
+        <button type="button" class="btn-cancel" onclick="cerrarModal()">
+          <i class="fas fa-times"></i> Cancelar
+        </button>
+        <button type="submit" class="btn-green">
+          <i class="fas fa-paper-plane"></i> Enviar Solicitud
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function abrirModal(nutriId, nutriNombre) {
+  document.getElementById('formSolicitud').action = '/video/solicitar/' + nutriId;
+  document.getElementById('modalNutriNombre').textContent = 'Con: ' + nutriNombre;
+  document.getElementById('modalOverlay').style.display = 'flex';
+}
+function cerrarModal() {
+  document.getElementById('modalOverlay').style.display = 'none';
+}
+</script>
+</body>
+</html>

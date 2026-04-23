@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nutriólogos Disponibles | NutriInst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f0fdf4; min-height: 100vh; }
+    .navbar {
+      background: rgba(255,255,255,.95); border-bottom: 1px solid #d1fae5;
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(16,185,129,.08);
+    }
+    .nutri-card {
+      background: #fff; border: 1px solid #d1fae5; border-radius: 18px;
+      padding: 24px; box-shadow: 0 2px 12px rgba(16,185,129,.08);
+      transition: transform .2s, box-shadow .2s;
+    }
+    .nutri-card:hover { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(16,185,129,.16); }
+    .avatar {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg,#0ea5e9,#0284c7);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; color: #fff; font-weight: 700; flex-shrink: 0;
+    }
+    .badge {
+      display: inline-block; padding: 3px 10px; border-radius: 20px;
+      font-size: 11px; font-weight: 700;
+    }
+    .btn-agendar {
+      display: flex; align-items: center; justify-content: center; gap: 7px;
+      width: 100%; padding: 11px; margin-top: 16px;
+      background: linear-gradient(135deg,#10b981,#059669);
+      color: #fff; border-radius: 12px; text-decoration: none;
+      font-size: 14px; font-weight: 700; transition: transform .2s, box-shadow .2s;
+    }
+    .btn-agendar:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(16,185,129,.35); }
+    .btn-back {
+      display: flex; align-items: center; gap: 7px; padding: 8px 16px;
+      background: #f0fdf4; border: 1px solid #d1fae5; border-radius: 10px;
+      color: #059669; font-size: 13px; font-weight: 600; text-decoration: none;
+      transition: background .2s;
+    }
+    .btn-back:hover { background: #dcfce7; }
+    .empty-state { text-align: center; padding: 60px 20px; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(16px); } to { opacity:1; transform:translateY(0); } }
+    .card-anim { animation: fadeUp .4s ease forwards; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div style="display:flex; align-items:center; gap:10px;">
+    <div style="width:36px; height:36px; background:linear-gradient(135deg,#10b981,#059669); border-radius:10px; display:flex; align-items:center; justify-content:center;">
+      <i class="fas fa-leaf" style="color:#fff; font-size:16px;"></i>
+    </div>
+    <span style="font-weight:800; font-size:18px; color:#1e293b;">NutriInst</span>
+  </div>
+  <div style="display:flex; align-items:center; gap:10px;">
+    <a href="{{ url_for('auth.student_dashboard') }}" class="btn-back">
+      <i class="fas fa-arrow-left"></i> Mi Dashboard
+    </a>
+  </div>
+</nav>
+
+<div style="max-width:1100px; margin:0 auto; padding:28px 20px;">
+
+  <!-- ENCABEZADO -->
+  <div style="margin-bottom:28px;">
+    <h1 style="font-size:24px; font-weight:800; color:#1e293b; margin-bottom:6px;">
+      <i class="fas fa-user-md" style="color:#10b981; margin-right:8px;"></i>Nutriólogos Disponibles
+    </h1>
+    <p style="font-size:14px; color:#64748b;">Selecciona un profesional y agenda tu cita</p>
+  </div>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div style="margin-bottom:20px;">
+      {% for category, message in messages %}
+      <div style="padding:12px 16px; border-radius:10px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; margin-bottom:6px; {% if category == 'error' %}background:#fef2f2; color:#991b1b; border-left:4px solid #ef4444;{% else %}background:#f0fdf4; color:#166534; border-left:4px solid #22c55e;{% endif %}">
+        <i class="fas {% if category == 'error' %}fa-exclamation-circle{% else %}fa-check-circle{% endif %}"></i>
+        {{ message }}
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% endwith %}
+
+  {% if nutriologos %}
+  <!-- GRID DE NUTRIÓLOGOS -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(280px,1fr)); gap:20px;">
+    {% for nutri in nutriologos %}
+    <div class="nutri-card card-anim" style="animation-delay: {{ loop.index0 * 0.07 }}s; opacity:0;">
+      <div style="display:flex; align-items:center; gap:14px; margin-bottom:16px;">
+        <div class="avatar">{{ nutri.nombre[0].upper() }}</div>
+        <div>
+          <p style="font-size:15px; font-weight:700; color:#1e293b; line-height:1.3;">{{ nutri.nombre }}</p>
+          {% if nutri.especialidad %}
+          <span class="badge" style="background:#e0f2fe; color:#0284c7; margin-top:4px;">
+            {{ nutri.especialidad.replace('_',' ').title() }}
+          </span>
+          {% else %}
+          <span class="badge" style="background:#f1f5f9; color:#64748b; margin-top:4px;">Nutriólogo General</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:8px; border-top:1px solid #f1f5f9; padding-top:14px;">
+        {% if nutri.cedula %}
+        <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:#64748b;">
+          <i class="fas fa-id-card" style="color:#0ea5e9; width:15px;"></i>
+          <span>Cédula: <strong style="color:#374151;">{{ nutri.cedula }}</strong></span>
+        </div>
+        {% endif %}
+        {% if nutri.telefono %}
+        <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:#64748b;">
+          <i class="fas fa-phone" style="color:#0ea5e9; width:15px;"></i>
+          <span>{{ nutri.telefono }}</span>
+        </div>
+        {% endif %}
+        <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:#64748b;">
+          <i class="fas fa-envelope" style="color:#0ea5e9; width:15px;"></i>
+          <span>{{ nutri.email }}</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; font-size:13px; color:#64748b;">
+          <i class="fas fa-calendar" style="color:#0ea5e9; width:15px;"></i>
+          <span>En plataforma desde {{ nutri.created_at.strftime('%b %Y') }}</span>
+        </div>
+      </div>
+
+      <a href="{{ url_for('auth.agendar_cita', nutri_id=nutri.id) }}" class="btn-agendar">
+        <i class="fas fa-calendar-plus"></i> Agendar Cita
+      </a>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <!-- ESTADO VACÍO -->
+  <div class="empty-state">
+    <div style="width:80px; height:80px; background:#dcfce7; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;">
+      <i class="fas fa-user-md" style="font-size:32px; color:#10b981;"></i>
+    </div>
+    <h2 style="font-size:18px; font-weight:700; color:#1e293b; margin-bottom:8px;">Sin nutriólogos registrados aún</h2>
+    <p style="font-size:14px; color:#64748b;">Cuando un profesional se registre en la plataforma aparecerá aquí.</p>
+  </div>
+  {% endif %}
+
+</div>
+</body>
+</html>

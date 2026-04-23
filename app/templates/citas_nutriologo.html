@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mis Citas | NutriInst</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { font-family: 'Inter', sans-serif; box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #f0f9ff; min-height: 100vh; }
+    .navbar {
+      background: rgba(255,255,255,.95); border-bottom: 1px solid #bae6fd;
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100; box-shadow: 0 2px 12px rgba(14,165,233,.08);
+    }
+    .cita-card {
+      background: #fff; border: 1px solid #e2e8f0; border-radius: 16px;
+      padding: 20px 22px; box-shadow: 0 2px 10px rgba(0,0,0,.05);
+      border-left: 5px solid #e2e8f0;
+    }
+    .cita-card.pendiente  { border-left-color: #f59e0b; }
+    .cita-card.confirmada { border-left-color: #0ea5e9; }
+    .cita-card.cancelada  { border-left-color: #ef4444; opacity: .7; }
+    .badge-estado {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 700;
+    }
+    .badge-pendiente  { background: #fef3c7; color: #d97706; }
+    .badge-confirmada { background: #e0f2fe; color: #0284c7; }
+    .badge-cancelada  { background: #fee2e2; color: #dc2626; }
+    .btn-back {
+      display: flex; align-items: center; gap: 7px; padding: 8px 16px;
+      background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px;
+      color: #0284c7; font-size: 13px; font-weight: 600; text-decoration: none;
+    }
+    .btn-back:hover { background: #e0f2fe; }
+    .btn-accion {
+      padding: 7px 14px; border-radius: 9px; font-size: 12px; font-weight: 700;
+      border: none; cursor: pointer; transition: transform .15s;
+    }
+    .btn-accion:hover { transform: translateY(-1px); }
+    .btn-confirmar { background: #dcfce7; color: #16a34a; }
+    .btn-cancelar  { background: #fee2e2; color: #dc2626; }
+    .tab-btn {
+      padding: 8px 18px; border-radius: 10px; font-size: 13px; font-weight: 600;
+      border: none; cursor: pointer; transition: background .2s, color .2s;
+      background: #f1f5f9; color: #64748b;
+    }
+    .tab-btn.active { background: #0ea5e9; color: #fff; }
+    @keyframes fadeUp { from { opacity:0; transform:translateY(12px); } to { opacity:1; transform:translateY(0); } }
+    .card-anim { animation: fadeUp .35s ease forwards; }
+  </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="navbar">
+  <div style="display:flex; align-items:center; gap:10px;">
+    <div style="width:36px; height:36px; background:linear-gradient(135deg,#0ea5e9,#0284c7); border-radius:10px; display:flex; align-items:center; justify-content:center;">
+      <i class="fas fa-user-md" style="color:#fff; font-size:16px;"></i>
+    </div>
+    <span style="font-weight:800; font-size:18px; color:#1e293b;">NutriInst</span>
+  </div>
+  <a href="{{ url_for('auth.nutri_dashboard') }}" class="btn-back">
+    <i class="fas fa-arrow-left"></i> Mi Panel
+  </a>
+</nav>
+
+<div style="max-width:860px; margin:0 auto; padding:28px 20px;">
+
+  <!-- ENCABEZADO -->
+  <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:14px; margin-bottom:24px;">
+    <div>
+      <h1 style="font-size:22px; font-weight:800; color:#1e293b; margin-bottom:4px;">
+        <i class="fas fa-calendar-alt" style="color:#0ea5e9; margin-right:8px;"></i>Citas de Mis Pacientes
+      </h1>
+      <p style="font-size:14px; color:#64748b;">Solo ves las citas agendadas contigo</p>
+    </div>
+    <!-- RESUMEN RÁPIDO -->
+    <div style="display:flex; gap:10px; flex-wrap:wrap;">
+      <div style="background:#fef3c7; border:1px solid #fde68a; border-radius:10px; padding:8px 14px; text-align:center;">
+        <p style="font-size:18px; font-weight:800; color:#d97706;">{{ citas | selectattr('estado','eq','pendiente') | list | length }}</p>
+        <p style="font-size:11px; color:#92400e; font-weight:600;">Pendientes</p>
+      </div>
+      <div style="background:#e0f2fe; border:1px solid #7dd3fc; border-radius:10px; padding:8px 14px; text-align:center;">
+        <p style="font-size:18px; font-weight:800; color:#0284c7;">{{ citas | selectattr('estado','eq','confirmada') | list | length }}</p>
+        <p style="font-size:11px; color:#075985; font-weight:600;">Confirmadas</p>
+      </div>
+      <div style="background:#fee2e2; border:1px solid #fecaca; border-radius:10px; padding:8px 14px; text-align:center;">
+        <p style="font-size:18px; font-weight:800; color:#dc2626;">{{ citas | selectattr('estado','eq','cancelada') | list | length }}</p>
+        <p style="font-size:11px; color:#991b1b; font-weight:600;">Canceladas</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Flash messages -->
+  {% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    <div style="margin-bottom:20px;">
+      {% for category, message in messages %}
+      <div style="padding:12px 16px; border-radius:10px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:8px; margin-bottom:6px; {% if category == 'error' %}background:#fef2f2; color:#991b1b; border-left:4px solid #ef4444;{% else %}background:#f0fdf4; color:#166534; border-left:4px solid #22c55e;{% endif %}">
+        <i class="fas {% if category == 'error' %}fa-exclamation-circle{% else %}fa-check-circle{% endif %}"></i>
+        {{ message }}
+      </div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% endwith %}
+
+  {% if citas %}
+  <div style="display:flex; flex-direction:column; gap:14px;">
+    {% for cita in citas %}
+    <div class="cita-card {{ cita.estado }} card-anim" style="animation-delay: {{ loop.index0 * 0.06 }}s; opacity:0;">
+
+      <div style="display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+
+        <!-- PACIENTE -->
+        <div style="display:flex; align-items:center; gap:12px;">
+          <div style="width:46px; height:46px; border-radius:50%; background:linear-gradient(135deg,#10b981,#059669); display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; color:#fff;">
+            {{ cita.patient.nombre[0].upper() }}
+          </div>
+          <div>
+            <p style="font-size:14px; font-weight:700; color:#1e293b; margin-bottom:1px;">{{ cita.patient.nombre }}</p>
+            <p style="font-size:12px; color:#64748b;">{{ cita.patient.email }}</p>
+            {% if cita.patient.edad %}
+            <p style="font-size:12px; color:#94a3b8;">{{ cita.patient.edad }} años</p>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- ESTADO Y ACCIONES -->
+        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:8px;">
+          {% if cita.estado == 'pendiente' %}
+          <span class="badge-estado badge-pendiente"><i class="fas fa-clock"></i> Pendiente</span>
+          <div style="display:flex; gap:7px;">
+            <form method="POST" action="{{ url_for('auth.cambiar_estado_cita', cita_id=cita.id) }}" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input type="hidden" name="estado" value="confirmada" />
+              <button type="submit" class="btn-accion btn-confirmar">
+                <i class="fas fa-check"></i> Confirmar
+              </button>
+            </form>
+            <form method="POST" action="{{ url_for('auth.cambiar_estado_cita', cita_id=cita.id) }}" style="margin:0;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <input type="hidden" name="estado" value="cancelada" />
+              <button type="submit" class="btn-accion btn-cancelar">
+                <i class="fas fa-times"></i> Cancelar
+              </button>
+            </form>
+          </div>
+          {% elif cita.estado == 'confirmada' %}
+          <span class="badge-estado badge-confirmada"><i class="fas fa-check-circle"></i> Confirmada</span>
+          <form method="POST" action="{{ url_for('auth.cambiar_estado_cita', cita_id=cita.id) }}" style="margin:0;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <input type="hidden" name="estado" value="cancelada" />
+            <button type="submit" class="btn-accion btn-cancelar">
+              <i class="fas fa-times"></i> Cancelar
+            </button>
+          </form>
+          {% else %}
+          <span class="badge-estado badge-cancelada"><i class="fas fa-times-circle"></i> Cancelada</span>
+          {% endif %}
+        </div>
+
+      </div>
+
+      <!-- DETALLES FECHA / HORA / MOTIVO -->
+      <div style="display:flex; flex-wrap:wrap; gap:16px; margin-top:14px; padding-top:14px; border-top:1px solid #f1f5f9;">
+        <div style="display:flex; align-items:center; gap:7px; font-size:13px; color:#374151;">
+          <i class="fas fa-calendar" style="color:#0ea5e9;"></i>
+          <span><strong>{{ cita.fecha.strftime('%d de %B, %Y') }}</strong></span>
+        </div>
+        <div style="display:flex; align-items:center; gap:7px; font-size:13px; color:#374151;">
+          <i class="fas fa-clock" style="color:#0ea5e9;"></i>
+          <span>{{ cita.hora }} hrs</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:7px; font-size:13px; color:#94a3b8;">
+          <i class="fas fa-history"></i>
+          <span>Agendada el {{ cita.created_at.strftime('%d/%m/%Y') }}</span>
+        </div>
+        {% if cita.motivo %}
+        <div style="display:flex; align-items:center; gap:7px; font-size:13px; color:#374151; width:100%;">
+          <i class="fas fa-comment-medical" style="color:#0ea5e9;"></i>
+          <span>{{ cita.motivo }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+    </div>
+    {% endfor %}
+  </div>
+
+  {% else %}
+  <!-- ESTADO VACÍO -->
+  <div style="text-align:center; padding:60px 20px;">
+    <div style="width:80px; height:80px; background:#e0f2fe; border-radius:50%; display:flex; align-items:center; justify-content:center; margin:0 auto 20px;">
+      <i class="fas fa-calendar" style="font-size:32px; color:#0ea5e9;"></i>
+    </div>
+    <h2 style="font-size:18px; font-weight:700; color:#1e293b; margin-bottom:8px;">Sin citas por el momento</h2>
+    <p style="font-size:14px; color:#64748b;">Cuando un paciente agende una cita contigo aparecerá aquí.</p>
+  </div>
+  {% endif %}
+
+</div>
+</body>
+</html>
